@@ -2,12 +2,17 @@
 
 @section('title', 'Artikel | MentalCare')
 
+@php
+    $kategoriAktifId   = data_get($kategoriAktif, 'id');
+    $kategoriAktifNama = data_get($kategoriAktif, 'nama_kategori');
+@endphp
+
 @section('content')
 <section class="mx-auto max-w-[1168px] px-5 py-12 sm:px-8 lg:py-16">
 
     <p class="text-xs font-bold uppercase tracking-[0.2em] text-primary">Artikel</p>
     <h1 class="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">
-        {{ $kategoriAktif ? $kategoriAktif->nama_kategori : 'Bacaan untuk kesehatan mentalmu' }}
+        {{ $kategoriAktifNama ?: 'Bacaan untuk kesehatan mentalmu' }}
     </h1>
     <p class="mt-3 max-w-xl text-gray-600">
         Tulisan ringan seputar stres, kecemasan, relasi, dan cara merawat diri.
@@ -15,8 +20,8 @@
 
     {{-- Pencarian --}}
     <form method="GET" action="{{ route('artikel.index') }}" class="mt-8 flex gap-2">
-        @if ($kategoriAktif)
-            <input type="hidden" name="kategori" value="{{ $kategoriAktif->id }}">
+        @if ($kategoriAktifId)
+            <input type="hidden" name="kategori" value="{{ $kategoriAktifId }}">
         @endif
 
         <input type="text" name="q" value="{{ $q }}" placeholder="Cari artikel..."
@@ -26,7 +31,7 @@
             Cari
         </button>
         @if ($q !== '')
-            <a href="{{ route('artikel.index', array_filter(['kategori' => $kategoriAktif?->id])) }}"
+            <a href="{{ route('artikel.index', array_filter(['kategori' => $kategoriAktifId])) }}"
                class="rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-600 transition hover:border-primary hover:text-primary">
                 Reset
             </a>
@@ -37,17 +42,24 @@
     <div class="mt-5 flex flex-wrap gap-2">
         <a href="{{ route('artikel.index', array_filter(['q' => $q])) }}"
            class="rounded-full px-4 py-1.5 text-sm font-medium transition
-                  {{ $kategoriAktif ? 'border border-gray-200 bg-white text-gray-700 hover:border-primary hover:text-primary' : 'bg-primary text-white' }}">
+                  {{ $kategoriAktifId ? 'border border-gray-200 bg-white text-gray-700 hover:border-primary hover:text-primary' : 'bg-primary text-white' }}">
             Semua
         </a>
 
         @foreach ($daftarKategori as $kategori)
-            @php $aktif = $kategoriAktif && $kategoriAktif->id === $kategori->id; @endphp
-            <a href="{{ route('artikel.index', array_filter(['kategori' => $kategori->id, 'q' => $q])) }}"
+            @php
+                $katId    = data_get($kategori, 'id');
+                $katNama  = data_get($kategori, 'nama_kategori', '');
+                $katCount = data_get($kategori, 'artikel_count');
+                $aktif    =$kategoriAktifId && $kategoriAktifId ==$katId;
+            @endphp
+            <a href="{{ route('artikel.index', array_filter(['kategori' => $katId, 'q' =>$q])) }}"
                class="rounded-full px-4 py-1.5 text-sm font-medium transition
                       {{ $aktif ? 'bg-primary text-white' : 'border border-gray-200 bg-white text-gray-700 hover:border-primary hover:text-primary' }}">
-                {{ $kategori->nama_kategori }}
-                <span class="{{ $aktif ? 'text-white/80' : 'text-gray-400' }}">({{ $kategori->artikel_count }})</span>
+                {{ $katNama }}
+                @if (! is_null($katCount))
+                    <span class="{{ $aktif ? 'text-white/80' : 'text-gray-400' }}">({{ $katCount }})</span>
+                @endif
             </a>
         @endforeach
     </div>
@@ -57,11 +69,27 @@
     {{-- Daftar --}}
     <div class="mt-4 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
         @forelse ($artikels as $artikel)
+            @php
+                $artikelId    = data_get($artikel, 'id');$judul        = data_get($artikel, 'judul', '');$ringkasan    = data_get($artikel, 'ringkasan', '');$waktuBaca    = data_get($artikel, 'waktu_baca', 1);$thumbnail    = data_get($artikel, 'thumbnail');$idKategori   = data_get($artikel, 'id_kategori') ?? data_get($artikel, 'kategori.id');
+                $namaKategori = data_get($artikel, 'kategori.nama_kategori', 'Umum');
+                $penulis      = data_get($artikel, 'user.nama');
+                $tglPublikasi = data_get($artikel, 'tanggal_publikasi');
+
+                $thumbnailUrl = '';
+                if ($thumbnail) {
+                    $thumbnailUrl = \Illuminate\Support\Str::startsWith($thumbnail, ['http://', 'https://'])
+                        ? $thumbnail
+                        : route('foto-artikel', basename($thumbnail));
+                }
+
+                $detailUrl = $artikelId ? route('artikel.show', $artikelId) : '#';
+            @endphp
+
             <article class="flex flex-col overflow-hidden rounded-2xl border border-blush-200 bg-white transition hover:border-primary hover:shadow-lg">
 
-                <a href="{{ route('artikel.show', $artikel) }}" class="block">
-                    @if ($artikel->thumbnail)
-                        <img src="{{ route('foto-artikel', basename($artikel->thumbnail)) }}" alt="{{ $artikel->judul }}"
+                <a href="{{ $detailUrl }}" class="block">
+                    @if ($thumbnailUrl)
+                        <img src="{{ $thumbnailUrl }}" alt="{{ $judul }}"
                              class="aspect-[16/10] w-full object-cover" loading="lazy">
                     @else
                         <div class="flex aspect-[16/10] w-full items-center justify-center bg-gradient-to-br from-blush-100 via-blush-200 to-primary/20">
@@ -72,22 +100,22 @@
 
                 <div class="flex flex-1 flex-col p-5">
                     <div class="flex items-center gap-2 text-xs">
-                        <a href="{{ route('artikel.index', ['kategori' => $artikel->id_kategori]) }}"
+                        <a href="{{ route('artikel.index', array_filter(['kategori' => $idKategori])) }}"
                            class="rounded-full bg-blush-100 px-2.5 py-1 font-semibold text-primary hover:bg-blush-200">
-                            {{ $artikel->kategori->nama_kategori }}
+                            {{ $namaKategori }}
                         </a>
-                        <span class="text-gray-400">{{ $artikel->waktu_baca }} menit baca</span>
+                        <span class="text-gray-400">{{ $waktuBaca }} menit baca</span>
                     </div>
 
                     <h2 class="mt-3 text-lg font-bold leading-snug text-ink">
-                        <a href="{{ route('artikel.show', $artikel) }}" class="hover:text-primary">{{ $artikel->judul }}</a>
+                        <a href="{{ $detailUrl }}" class="hover:text-primary">{{ $judul }}</a>
                     </h2>
 
-                    <p class="mt-2 flex-1 text-sm leading-6 text-gray-600">{{ $artikel->ringkasan }}</p>
+                    <p class="mt-2 flex-1 text-sm leading-6 text-gray-600">{{ $ringkasan }}</p>
 
                     <p class="mt-4 border-t border-blush-200 pt-3 text-xs text-gray-500">
-                        {{ $artikel->tanggal_publikasi->translatedFormat('d F Y') }}
-                        @if ($artikel->user) &middot; {{ $artikel->user->nama }} @endif
+                        {{ $tglPublikasi ? \Illuminate\Support\Carbon::parse($tglPublikasi)->translatedFormat('d F Y') : '-' }}
+                        @if ($penulis) &middot; {{$penulis }} @endif
                     </p>
                 </div>
             </article>

@@ -3,7 +3,7 @@
 @section('title', 'Beranda | MentalCare')
 
 @php
-    $psikologs = $psikologs ?? collect();
+    $psikologs = collect($psikologs ?? []);
 @endphp
 
 @section('content')
@@ -25,7 +25,7 @@
         </p>
 
         <div class="mt-8 flex flex-wrap gap-3">
-            <a href="{{ url('/konsultasi') }}" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3.5 font-semibold text-white shadow-lg shadow-primary/30 transition hover:bg-primary-dark sm:w-auto">
+            <a href="{{ route('konsultasi.index') }}" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3.5 font-semibold text-white shadow-lg shadow-primary/30 transition hover:bg-primary-dark sm:w-auto">
                 Mulai konsultasi
                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
             </a>
@@ -36,7 +36,7 @@
     </div>
 
     <div class="rounded-[32px] bg-blush-200/80 p-3 shadow-2xl shadow-primary/10">
-        {{-- Placeholder tanpa gambar. Kalau nanti ada foto
+        {{-- Placeholder tanpa gambar. Kalau nanti ada foto:
         <img src="{{ asset('images/hero.jpg') }}" alt="Seseorang duduk tenang menghadap pemandangan"
              class="aspect-[473/496] w-full rounded-[22px] object-cover">
         --}}
@@ -57,7 +57,7 @@
 
         <div class="mt-10 grid gap-5 sm:mt-14 md:grid-cols-3">
             <x-card-layanan judul="Konsultasi Online"
-                            deskripsi="Bercerita melalui chat atau video call dengan psikolog pilihanmu." :href="url('/konsultasi')">
+                            deskripsi="Bercerita melalui chat atau video call dengan psikolog pilihanmu." :href="route('konsultasi.index')">
                 <x-slot name="icon">
                     <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/><path d="M8 8h8M8 12h5"/></svg>
                 </x-slot>
@@ -71,7 +71,7 @@
             </x-card-layanan>
 
             <x-card-layanan judul="Tes Psikologi"
-                            deskripsi="Kenali kondisi emosionalmu melalui tes awal yang mudah dipahami." :href="url('/tes-psikologi')">
+                            deskripsi="Kenali kondisi emosionalmu melalui tes awal yang mudah dipahami." :href="route('tes.index')">
                 <x-slot name="icon">
                     <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M12 5c-2.5 0-4.5 1.6-4.5 3.7 0 .6.1 1 .3 1.5-1.3.5-2.3 1.8-2.3 3.3 0 1.5 1 2.7 2.3 3.2.4 1.3 1.8 2.3 4.2 2.3"/><path d="M12 5c2.5 0 4.5 1.6 4.5 3.7 0 .6-.1 1-.3 1.5 1.3.5 2.3 1.8 2.3 3.3 0 1.5-1 2.7-2.3 3.2-.4 1.3-1.8 2.3-4.2 2.3"/></svg>
                 </x-slot>

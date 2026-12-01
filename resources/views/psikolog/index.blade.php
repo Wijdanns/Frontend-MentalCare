@@ -53,31 +53,51 @@
     {{-- Daftar --}}
     <div class="mt-4 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
         @forelse ($psikologs as $psikolog)
+            @php
+                $id = data_get($psikolog, 'id');
+                $nama = data_get($psikolog, 'nama', 'Psikolog');
+                $spesialisasi = data_get($psikolog, 'spesialis', '');
+                $deskripsi = data_get($psikolog, 'deskripsi_psikolog');
+                $tarif = (int) (data_get($psikolog, 'tarif') ?? data_get($psikolog, 'biaya', 0));
+                $tersedia = (bool) data_get($psikolog, 'tersedia', false);
+                $fotoProfil = data_get($psikolog, 'foto_profil');
+
+                if ($fotoProfil) {
+                    $fotoUrl = \Illuminate\Support\Str::startsWith($fotoProfil, ['http://', 'https://'])
+                        ? $fotoProfil
+                        : route('foto-psikolog', basename($fotoProfil));
+                } else {
+                    $fotoUrl = 'https://ui-avatars.com/api/?size=600&background=fce7ef&color=e11d48&name=' . urlencode($nama);
+                }
+
+                $detailUrl = $id ? route('psikolog.show', $id) : '#';
+            @endphp
+
             <article class="flex flex-col overflow-hidden rounded-2xl border border-blush-200 bg-white transition hover:border-primary hover:shadow-lg">
 
-                <a href="{{ route('psikolog.show', $psikolog) }}" class="block bg-blush-100">
-                    <img src="{{ $psikolog->foto_profil ? route('foto-psikolog', basename($psikolog->foto_profil)) : 'https://ui-avatars.com/api/?size=600&background=fce7ef&color=e11d48&name=' . urlencode($psikolog->nama) }}" alt="Foto {{ $psikolog->nama }}"
+                <a href="{{ $detailUrl }}" class="block bg-blush-100">
+                    <img src="{{ $fotoUrl }}" alt="Foto {{ $nama }}"
                          class="aspect-[4/3] w-full object-cover" loading="lazy">
                 </a>
 
                 <div class="flex flex-1 flex-col p-5">
                     <div class="flex items-start justify-between gap-3">
                         <h2 class="font-bold leading-snug text-ink">
-                            <a href="{{ route('psikolog.show', $psikolog) }}" class="hover:text-primary">{{ $psikolog->nama }}</a>
+                            <a href="{{ $detailUrl }}" class="hover:text-primary">{{ $nama }}</a>
                         </h2>
 
-                        @if ($psikolog->tersedia)
+                        @if ($tersedia)
                             <span class="shrink-0 rounded-full bg-green-50 px-2.5 py-1 text-xs font-semibold text-green-700">Tersedia</span>
                         @else
                             <span class="shrink-0 rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-500">Penuh</span>
                         @endif
                     </div>
 
-                    <p class="mt-1 text-sm font-medium text-primary">{{ $psikolog->spesialisasi }}</p>
+                    <p class="mt-1 text-sm font-medium text-primary">{{ $spesialisasi }}</p>
 
-                    @if ($psikolog->deskripsi_psikolog)
+                    @if ($deskripsi)
                         <p class="mt-3 flex-1 text-sm leading-6 text-gray-600">
-                            {{ \Illuminate\Support\Str::limit($psikolog->deskripsi_psikolog, 100) }}
+                            {{ \Illuminate\Support\Str::limit($deskripsi, 100) }}
                         </p>
                     @else
                         <div class="flex-1"></div>
@@ -86,9 +106,9 @@
                     <div class="mt-5 flex items-center justify-between border-t border-blush-200 pt-4">
                         <div>
                             <p class="text-xs text-gray-500">Biaya per sesi</p>
-                            <p class="font-bold text-ink">Rp {{ number_format($psikolog->tarif, 0, ',', '.') }}</p>
+                            <p class="font-bold text-ink">Rp {{ number_format($tarif, 0, ',', '.') }}</p>
                         </div>
-                        <a href="{{ route('psikolog.show', $psikolog) }}"
+                        <a href="{{ $detailUrl }}"
                            class="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-dark">
                             Lihat profil
                         </a>

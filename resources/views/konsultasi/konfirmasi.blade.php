@@ -2,6 +2,23 @@
 
 @section('title', 'Konfirmasi Pembayaran - MentalCare')
 
+@php
+    $konsultasiId     = data_get($konsultasi, 'id');
+    $statusKonsultasi = data_get($konsultasi, 'status_konsultasi', '-');
+    $buktiPembayaran  = data_get($konsultasi, 'pembayaran.bukti_pembayaran');
+    $metodePembayaran = data_get($konsultasi, 'pembayaran.metode_pembayaran', 'Belum dipilih');
+    $namaPsikolog     = data_get($konsultasi, 'psikolog.nama', '-');
+    $tanggalJadwal    = data_get($konsultasi, 'jadwal.tanggal');
+    $jamMulai         = data_get($konsultasi, 'jadwal.jam_mulai');
+    $jamSelesai       = data_get($konsultasi, 'jadwal.jam_selesai');
+    $totalBiaya       = (int) data_get($konsultasi, 'total_biaya', 0);
+
+    $rawBatas = data_get($konsultasi, 'batas_pembayaran');
+    $batasBayar = $rawBatas
+        ? \Illuminate\Support\Carbon::parse($rawBatas)
+        : \Illuminate\Support\Carbon::parse(data_get($konsultasi, 'created_at', now()))->addHour();
+@endphp
+
 @section('content')
 <div class="max-w-3xl mx-auto px-4 py-10 w-full">
     
@@ -18,10 +35,10 @@
         </div>
     @endif
 
-    <!-- TAMBAHAN BARU: COUNTDOWN BATAS PEMBAYARAN (1 JAM) -->
-    @if($konsultasi->status_konsultasi === 'Menunggu Pembayaran' && empty($konsultasi->pembayaran?->bukti_pembayaran))
+    <!-- COUNTDOWN BATAS PEMBAYARAN (1 JAM) -->
+    @if($statusKonsultasi === 'Menunggu Pembayaran' && empty($buktiPembayaran))
         <div x-data="{
-                deadline: {{ $konsultasi->batasPembayaran()->timestamp * 1000 }},
+                deadline: {{ $batasBayar->timestamp * 1000 }},
                 sisaText: 'Memuat...',
                 init() {
                     this.updateTimer();
@@ -42,7 +59,7 @@
              class="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-sm">
             <div class="text-amber-800">
                 <span class="font-semibold">Batas Waktu Pembayaran:</span>
-                {{ $konsultasi->batasPembayaran()->translatedFormat('d M Y, H:i') }} WIB
+                {{ $batasBayar->translatedFormat('d M Y, H:i') }} WIB
             </div>
             <div class="bg-amber-600 text-white font-mono font-bold px-3 py-1 rounded-lg text-sm">
                 Sisa Waktu: <span x-text="sisaText"></span>
@@ -59,30 +76,31 @@
             <div class="space-y-4 text-sm">
                 <div>
                     <p class="text-xs text-gray-400 font-medium mb-1">Psikolog</p>
-                    <p class="font-semibold text-gray-800">{{ $konsultasi->psikolog->nama }}</p>
+                    <p class="font-semibold text-gray-800">{{ $namaPsikolog }}</p>
                 </div>
                 <div>
                     <p class="text-xs text-gray-400 font-medium mb-1">Jadwal Sesi</p>
                     <p class="font-semibold text-gray-800">
-                        {{ \Carbon\Carbon::parse($konsultasi->jadwal->tanggal)->translatedFormat('l, d F Y') }}
+                        {{ $tanggalJadwal ? \Carbon\Carbon::parse($tanggalJadwal)->translatedFormat('l, d F Y') : '-' }}
                     </p>
-                    <!-- DIUBAH: Merapikan format jam -->
-                    <p class="text-gray-600 mt-0.5">
-                        {{ \Carbon\Carbon::parse($konsultasi->jadwal->jam_mulai)->format('H:i') }} - 
-                        {{ \Carbon\Carbon::parse($konsultasi->jadwal->jam_selesai)->format('H:i') }} WIB
-                    </p>
+                    @if ($jamMulai && $jamSelesai)
+                        <p class="text-gray-600 mt-0.5">
+                            {{ \Carbon\Carbon::parse($jamMulai)->format('H:i') }} - 
+                            {{ \Carbon\Carbon::parse($jamSelesai)->format('H:i') }} WIB
+                        </p>
+                    @endif
                 </div>
                 <div>
                     <p class="text-xs text-gray-400 font-medium mb-1">Status</p>
                     <span class="inline-block bg-yellow-100 text-yellow-700 text-xs font-bold px-2 py-1 rounded">
-                        {{ $konsultasi->status_konsultasi }}
+                        {{ $statusKonsultasi }}
                     </span>
                 </div>
             </div>
 
             <div class="mt-6 pt-4 border-t border-gray-100 flex justify-between items-center">
                 <span class="text-gray-500 font-medium text-sm">Total Tagihan</span>
-                <span class="text-xl font-bold text-rose-600">Rp {{ number_format($konsultasi->total_biaya, 0, ',', '.') }}</span>
+                <span class="text-xl font-bold text-rose-600">Rp {{ number_format($totalBiaya, 0, ',', '.') }}</span>
             </div>
         </div>
 
@@ -92,9 +110,9 @@
             <!-- INSTRUKSI PEMBAYARAN -->
             <div class="bg-pink-50/40 p-6 rounded-2xl border border-pink-100">
                 <h3 class="text-lg font-bold text-gray-900 mb-2">Instruksi Pembayaran</h3>
-                <p class="text-xs text-gray-500 mb-4">Metode yang dipilih: <strong class="text-gray-700">{{ $konsultasi->pembayaran->metode_pembayaran ?? 'Belum dipilih' }}</strong></p>
+                <p class="text-xs text-gray-500 mb-4">Metode yang dipilih: <strong class="text-gray-700">{{ $metodePembayaran }}</strong></p>
 
-                @if(($konsultasi->pembayaran->metode_pembayaran ?? '') == 'Transfer Bank')
+                @if($metodePembayaran == 'Transfer Bank')
                     <div class="bg-white p-4 rounded-xl border border-gray-200">
                         <p class="text-xs text-gray-500 font-semibold mb-2">Transfer ke Rekening BCA:</p>
                         <div class="flex flex-col bg-gray-50 p-3 rounded-lg border border-gray-100">
@@ -105,7 +123,7 @@
                             Pastikan nominal transfer tepat hingga 3 digit terakhir. Simpan bukti transfer untuk diunggah.
                         </p>
                     </div>
-                @elseif(($konsultasi->pembayaran->metode_pembayaran ?? '') == 'E-Wallet')
+                @elseif($metodePembayaran == 'E-Wallet')
                     <div class="bg-white p-4 rounded-xl border border-gray-200 text-center">
                         <p class="text-xs text-gray-500 font-semibold mb-3">Scan QRIS Berikut:</p>
                         <div class="bg-gray-100 w-40 h-40 mx-auto rounded-xl flex items-center justify-center border border-gray-200 overflow-hidden">
@@ -123,7 +141,7 @@
             </div>
 
             <!-- FORM UPLOAD BUKTI -->
-            <form action="{{ route('konsultasi.bayar', $konsultasi->id) }}" method="POST" enctype="multipart/form-data" class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
+            <form action="{{ route('konsultasi.bayar', $konsultasiId) }}" method="POST" enctype="multipart/form-data" class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
                 @csrf
                 <h3 class="text-sm font-bold text-gray-900 mb-3">Upload Bukti Pembayaran</h3>
                 
@@ -140,7 +158,6 @@
                     Kirim Bukti Pembayaran
                 </button>
                 
-                <!-- DIUBAH: Arahkan ke halaman riwayat agar pasien mudah kembali membayar -->
                 <a href="{{ route('konsultasi.riwayat') }}" class="block text-center w-full border border-gray-200 text-gray-600 hover:bg-gray-50 font-semibold py-2.5 rounded-lg text-sm transition mt-3">
                     Bayar Nanti (Lihat Riwayat)
                 </a>

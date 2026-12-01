@@ -4,6 +4,23 @@
 
     // Belum ada = dropdown hanya berisi "Semua".
     $kategoriArtikel = $kategoriArtikel ?? collect();
+
+    $isLoggedIn = session()->has('api_token');
+    $user       = session('user');
+    $role       = session('role') ?? data_get($user, 'role', 'pasien');
+    $namaUser   = data_get($user, 'nama', 'User');
+    $emailUser  = data_get($user, 'email', '');
+    $profilUser = data_get($user, 'profil');
+
+    $fotoProfilUrl = null;
+    if ($profilUser) {
+        $fotoProfilUrl = \Illuminate\Support\Str::startsWith($profilUser, ['http://', 'https://'])
+            ? $profilUser
+            : \App\Services\ApiService::backendUrl() . '/storage/' . ltrim($profilUser, '/');
+    }
+
+    $isAdmin    = $role === 'admin';
+    $isPsikolog = $role === 'psikolog';
 @endphp
 
 <header class="sticky top-0 z-50 border-b border-blush-200/70 bg-white/95 backdrop-blur">
@@ -27,7 +44,7 @@
                     <div class="max-h-80 w-56 overflow-y-auto rounded-xl border border-blush-200 bg-white p-2 shadow-lg">
                         <a href="{{ url('/artikel') }}" class="block rounded-lg px-3 py-2 text-gray-700 hover:bg-blush-100 hover:text-primary">Semua</a>
                         @foreach ($kategoriArtikel as $kategori)
-                            <a href="{{ url('/artikel') }}?kategori={{ $kategori->getKey() }}" class="block rounded-lg px-3 py-2 text-gray-700 hover:bg-blush-100 hover:text-primary">{{ $kategori->nama_kategori }}</a>
+                            <a href="{{ url('/artikel') }}?kategori={{ data_get($kategori, 'id') }}" class="block rounded-lg px-3 py-2 text-gray-700 hover:bg-blush-100 hover:text-primary">{{ data_get($kategori, 'nama_kategori') }}</a>
                         @endforeach
                     </div>
                 </div>
@@ -38,46 +55,38 @@
 
         {{-- Tombol auth desktop --}}
         <div class="hidden items-center gap-6 text-sm font-semibold lg:flex">
-            @guest
-                <a href="/login" class="text-primary hover:text-primary-dark">Masuk</a>
-                <a href="/register" class="rounded-xl bg-primary px-5 py-3 text-white transition hover:bg-primary-dark">Daftar</a>
-            @endguest
-
-            @auth
-                @php
-                    $user = auth()->user();
-                    $isAdmin = $user->role === 'admin';
-                    $isPsikolog = $user->role === 'psikolog';
-                @endphp
-
+            @if (! $isLoggedIn)
+                <a href="{{ route('login') }}" class="text-primary hover:text-primary-dark">Masuk</a>
+                <a href="{{ route('register') }}" class="rounded-xl bg-primary px-5 py-3 text-white transition hover:bg-primary-dark">Daftar</a>
+            @else
                 {{-- Profil + dropdown (hover / fokus keyboard) --}}
                 <div class="group relative">
                     <button type="button"
                             class="flex items-center gap-2 rounded-full border border-blush-200 bg-white py-1 pl-1 pr-3 transition hover:border-primary">
-                        @if ($user->profil)
-                            <img src="{{ asset('storage/' . $user->profil) }}" alt="{{ $user->nama }}"
+                        @if ($fotoProfilUrl)
+                            <img src="{{ $fotoProfilUrl }}" alt="{{ $namaUser }}"
                                 class="h-9 w-9 rounded-full object-cover">
                         @else
                             <span class="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-sm font-bold text-white">
-                                {{ strtoupper(mb_substr($user->nama, 0, 1)) }}
+                                {{ strtoupper(mb_substr($namaUser, 0, 1)) }}
                             </span>
                         @endif
-                        <span class="max-w-[110px] truncate text-sm font-semibold text-ink">{{ $user->nama }}</span>
+                        <span class="max-w-[110px] truncate text-sm font-semibold text-ink">{{ $namaUser }}</span>
                         <svg class="h-3.5 w-3.5 text-gray-400 transition group-hover:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
                     </button>
 
                     <div class="invisible absolute right-0 top-full pt-3 opacity-0 transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
                         <div class="w-56 overflow-hidden rounded-xl border border-blush-200 bg-white shadow-lg">
                             <div class="border-b border-blush-200 px-4 py-3">
-                                <p class="truncate text-sm font-semibold text-ink">{{ $user->nama }}</p>
-                                <p class="truncate text-xs font-normal text-gray-500">{{ $user->email }}</p>
+                                <p class="truncate text-sm font-semibold text-ink">{{ $namaUser }}</p>
+                                <p class="truncate text-xs font-normal text-gray-500">{{ $emailUser }}</p>
                             </div>
 
                             <div class="p-2 font-medium">
                                 @if ($isAdmin)
-                                    <a href="{{ url('/admin') }}" class="block rounded-lg px-3 py-2 text-gray-700 hover:bg-blush-100 hover:text-primary">Panel Admin</a>
+                                    <a href="{{ \App\Services\ApiService::backendUrl() . '/admin' }}" class="block rounded-lg px-3 py-2 text-gray-700 hover:bg-blush-100 hover:text-primary">Panel Admin</a>
                                 @elseif ($isPsikolog)
-                                    <a href="{{ url('/panel-psikolog') }}" class="block rounded-lg px-3 py-2 text-gray-700 hover:bg-blush-100 hover:text-primary">Panel Psikolog</a>
+                                    <a href="{{ \App\Services\ApiService::backendUrl() . '/panel-psikolog' }}" class="block rounded-lg px-3 py-2 text-gray-700 hover:bg-blush-100 hover:text-primary">Panel Psikolog</a>
                                 @else
                                     <a href="{{ route('profil.index') }}" class="block rounded-lg px-3 py-2 text-gray-700 hover:bg-blush-100 hover:text-primary">Akun saya</a>
                                     <a href="{{ route('konsultasi.riwayat') }}" class="block rounded-lg px-3 py-2 text-gray-700 hover:bg-blush-100 hover:text-primary">Riwayat konsultasi</a>
@@ -91,7 +100,7 @@
                         </div>
                     </div>
                 </div>
-            @endauth
+            @endif
         </div>
 
         {{-- Tombol hamburger (mobile) --}}
@@ -117,29 +126,25 @@
                 <div class="ml-3 flex flex-col border-l border-blush-200 pl-3">
                     <a href="{{ url('/artikel') }}" class="rounded-lg px-3 py-2 text-gray-600">Semua</a>
                     @foreach ($kategoriArtikel as $kategori)
-                        <a href="{{ url('/artikel') }}?kategori={{ $kategori->getKey() }}" class="rounded-lg px-3 py-2 text-gray-600">{{ $kategori->nama_kategori }}</a>
+                        <a href="{{ url('/artikel') }}?kategori={{ data_get($kategori, 'id') }}" class="rounded-lg px-3 py-2 text-gray-600">{{ data_get($kategori, 'nama_kategori') }}</a>
                     @endforeach
                 </div>
             </details>
             <a href="{{ url('/tes-psikologi') }}" class="rounded-lg px-3 py-2.5 text-gray-700">Tes Psikologi</a>
             <div class="mt-3 border-t border-blush-200 pt-4">
-                @guest
+                @if (! $isLoggedIn)
                     <div class="flex gap-3">
-                        <a href="{{ url('/login') }}" class="flex-1 rounded-xl border border-primary px-4 py-2.5 text-center font-semibold text-primary">Masuk</a>
-                        <a href="{{ url('/register') }}" class="flex-1 rounded-xl bg-primary px-4 py-2.5 text-center font-semibold text-white">Daftar</a>
+                        <a href="{{ route('login') }}" class="flex-1 rounded-xl border border-primary px-4 py-2.5 text-center font-semibold text-primary">Masuk</a>
+                        <a href="{{ route('register') }}" class="flex-1 rounded-xl bg-primary px-4 py-2.5 text-center font-semibold text-white">Daftar</a>
                     </div>
-                @endguest
-
-                @auth
+                @else
                     @php
-                        $user = auth()->user();
-
-                        $panelUrl = match ($user->role) {
-                            'admin'    => url('/admin'),
-                            'psikolog' => url('/panel-psikolog'),
+                        $panelUrl = match ($role) {
+                            'admin'    => \App\Services\ApiService::backendUrl() . '/admin',
+                            'psikolog' => \App\Services\ApiService::backendUrl() . '/panel-psikolog',
                             default    => route('profil.index'),
                         };
-                        $panelLabel = match ($user->role) {
+                        $panelLabel = match ($role) {
                             'admin'    => 'Panel Admin',
                             'psikolog' => 'Panel Psikolog',
                             default    => 'Akun saya',
@@ -147,16 +152,16 @@
                     @endphp
 
                     <div class="mb-3 flex items-center gap-3 px-3">
-                        @if ($user->profil)
-                            <img src="{{ asset('storage/' . $user->profil) }}" alt="{{ $user->nama }}" class="h-10 w-10 rounded-full object-cover">
+                        @if ($fotoProfilUrl)
+                            <img src="{{ $fotoProfilUrl }}" alt="{{ $namaUser }}" class="h-10 w-10 rounded-full object-cover">
                         @else
                             <span class="flex h-10 w-10 items-center justify-center rounded-full bg-primary font-bold text-white">
-                                {{ strtoupper(mb_substr($user->nama, 0, 1)) }}
+                                {{ strtoupper(mb_substr($namaUser, 0, 1)) }}
                             </span>
                         @endif
                         <div class="min-w-0">
-                            <p class="truncate text-sm font-semibold text-ink">{{ $user->nama }}</p>
-                            <p class="truncate text-xs font-normal text-gray-500">{{ $user->email }}</p>
+                            <p class="truncate text-sm font-semibold text-ink">{{ $namaUser }}</p>
+                            <p class="truncate text-xs font-normal text-gray-500">{{ $emailUser }}</p>
                         </div>
                     </div>
 
@@ -164,7 +169,7 @@
                         {{ $panelLabel }}
                     </a>
 
-                    @if ($user->role === 'pasien')
+                    @if ($role === 'pasien')
                         <a href="{{ route('konsultasi.riwayat') }}" class="block rounded-lg px-3 py-2.5 text-gray-700 hover:bg-blush-100">
                             Riwayat konsultasi
                         </a>
@@ -174,7 +179,7 @@
                         @csrf
                         <button type="submit" class="block w-full rounded-lg px-3 py-2.5 text-left text-red-600 hover:bg-red-50">Keluar</button>
                     </form>
-                @endauth
+                @endif
             </div>
         </nav>
     </div>

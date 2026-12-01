@@ -11,16 +11,27 @@
     <p class="mt-2 text-gray-600">Semua tes yang pernah kamu kerjakan.</p>
 
     <div class="mt-8 space-y-3">
-        @forelse ($riwayat as $item)
-            <a href="{{ route('tes.hasil', $item) }}"
+        @forelse ($riwayat ?? [] as $item)
+            @php
+                $itemId = data_get($item, 'id');
+                $namaTes = data_get($item, 'tesPsikologis.nama_tes')
+                    ?? data_get($item, 'tes_psikologis.nama_tes')
+                    ?? data_get($item, 'tes.nama_tes', 'Tes Psikologi');
+                $createdAt = data_get($item, 'created_at');
+                $totalPoin = data_get($item, 'total_poin', 0);
+            @endphp
+
+            <a href="{{ $itemId ? route('tes.hasil', $itemId) : '#' }}"
                class="flex items-center justify-between gap-4 rounded-2xl border border-blush-200 bg-white p-5 transition hover:border-primary hover:shadow-lg">
                 <div class="min-w-0">
-                    <p class="truncate font-semibold text-ink">{{ $item->tesPsikologis->nama_tes }}</p>
-                    <p class="mt-1 text-xs text-gray-500">{{ $item->created_at->translatedFormat('d F Y, H:i') }}</p>
+                    <p class="truncate font-semibold text-ink">{{ $namaTes }}</p>
+                    <p class="mt-1 text-xs text-gray-500">
+                        {{ $createdAt ? \Illuminate\Support\Carbon::parse($createdAt)->translatedFormat('d F Y, H:i') : '-' }}
+                    </p>
                 </div>
                 <div class="flex shrink-0 items-center gap-3">
                     <span class="rounded-full bg-blush-100 px-3 py-1 text-sm font-bold text-primary">
-                        {{ $item->total_poin }} poin
+                        {{ $totalPoin }} poin
                     </span>
                     <svg class="h-4 w-4 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
                 </div>
@@ -36,8 +47,10 @@
         @endforelse
     </div>
 
-    <div class="mt-6">
-        {{ $riwayat->links() }}
-    </div>
+    @if (isset($riwayat) && method_exists($riwayat, 'links'))
+        <div class="mt-6">
+            {{ $riwayat->links() }}
+        </div>
+    @endif
 </section>
 @endsection
