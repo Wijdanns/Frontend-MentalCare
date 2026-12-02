@@ -17,6 +17,14 @@
 
     $riwayatKonsultasi = collect($riwayatKonsultasi ?? []);
     $riwayatTes        = collect($riwayatTes ?? []);
+
+    $warnaStatus = [
+        'Menunggu Pembayaran' => 'bg-amber-100 text-amber-700',
+        'Menunggu Konfirmasi' => 'bg-orange-100 text-orange-700',
+        'Dikonfirmasi'        => 'bg-green-100 text-green-700',
+        'Selesai'             => 'bg-blue-100 text-blue-700',
+        'Batal'               => 'bg-red-100 text-red-700',
+    ];
 @endphp
 
 @section('content')
@@ -50,17 +58,12 @@
 
                 <hr class="my-6 border-blush-200">
 
-                <form action="{{ route('profil.update') }}" method="POST" enctype="multipart/form-data" class="space-y-4">
+                 <form action="{{ route('profil.update') }}" method="POST" class="space-y-4">
                     @csrf
                     @method('PUT')
                     <div>
                         <label class="block text-sm font-medium text-gray-700">Nama Lengkap</label>
                         <input type="text" name="nama" value="{{ old('nama', $namaUser) }}" class="mt-1 w-full rounded-xl border border-gray-200 p-3 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary" required>
-                    </div>
-
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700">Ubah Foto Profil</label>
-                        <input type="file" name="profil" accept="image/*" class="mt-1 w-full text-xs text-gray-500 file:mr-3 file:rounded-xl file:border-0 file:bg-blush-100 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-primary hover:file:bg-blush-200">
                     </div>
 
                     <button type="submit" class="w-full rounded-xl bg-primary py-2.5 text-sm font-semibold text-white transition hover:bg-primary-dark">
@@ -94,6 +97,25 @@
                             $jamMulai      = data_get($konsultasi, 'jadwal.jam_mulai');
                             $status        = data_get($konsultasi, 'status_konsultasi', '-');
                             $totalBiaya    = (int) data_get($konsultasi, 'total_biaya', 0);
+
+                            // Sesuaikan status tampilan seperti halaman riwayat konsultasi
+                            if ($status === 'Menunggu Pembayaran') {
+                                $bukti    = data_get($konsultasi, 'pembayaran.bukti_pembayaran');
+                                $terkirim = in_array(data_get($konsultasi, 'id'), session('bukti_terkirim', []));
+
+                                if ($bukti || $terkirim) {
+                                    $status = 'Menunggu Konfirmasi';
+                                } else {
+                                    $rawBatas = data_get($konsultasi, 'batas_pembayaran');
+                                    $batasBayar = $rawBatas
+                                        ? \Illuminate\Support\Carbon::parse($rawBatas)
+                                        : \Illuminate\Support\Carbon::parse(data_get($konsultasi, 'created_at', now()))->addHour();
+
+                                    if (now()->greaterThanOrEqualTo($batasBayar)) {
+                                        $status = 'Batal';
+                                    }
+                                }
+                            }
                         @endphp
 
                         <div class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-blush-200/70 p-4 hover:border-primary/50 transition">
@@ -107,10 +129,7 @@
                                 </div>
                             </div>
                             <div class="text-right">
-                                <span class="inline-block rounded-full px-3 py-1 text-xs font-semibold
-                                    {{ $status === 'Dikonfirmasi' ? 'bg-green-100 text-green-700' : '' }}
-                                    {{ $status === 'Menunggu Pembayaran' ? 'bg-amber-100 text-amber-700' : '' }}
-                                    {{ $status === 'Batal' ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-gray-700' }}">
+                                <span class="inline-block rounded-full px-3 py-1 text-xs font-semibold {{ $warnaStatus[$status] ?? 'bg-gray-100 text-gray-700' }}">
                                     {{ $status }}
                                 </span>
                                 <p class="mt-1 text-sm font-bold text-primary">Rp {{ number_format($totalBiaya, 0, ',', '.') }}</p>

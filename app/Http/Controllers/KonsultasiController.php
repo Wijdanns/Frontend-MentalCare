@@ -51,7 +51,7 @@ class KonsultasiController extends Controller
         }
         abort_unless($res->ok, $res->status);
 
-        $konsultasi = $res->data;
+        $konsultasi = $this->tandai($res->data);
 
         return view('konsultasi.konfirmasi', compact('konsultasi'));
     }
@@ -72,6 +72,9 @@ class KonsultasiController extends Controller
             return back()->withErrors(ApiService::errors($res))->with('error', $res->message);
         }
 
+        // Catat bahwa bukti sudah terkirim agar status langsung berubah di riwayat
+        session()->push('bukti_terkirim', $id);
+
         return redirect()->route('konsultasi.riwayat')->with('success', $res->message);
     }
 
@@ -89,7 +92,7 @@ class KonsultasiController extends Controller
         $res = ApiService::get('/konsultasi/riwayat');
         abort_unless($res->ok, $res->status);
 
-        $konsultasi = collect($res->data);
+        $konsultasi = collect($res->data)->map(fn ($k) => $this->tandai($k));
 
         return view('konsultasi.riwayat', compact('konsultasi'));
     }
@@ -102,5 +105,34 @@ class KonsultasiController extends Controller
 
         return response($res->body(), 200)
             ->header('Content-Type', $res->header('Content-Type'));
+    }
+
+    /** Sesuaikan status tampilan: sudah upload atau waktu bayar habis. */
+    private function tandai(object $k): object
+    {
+        if ($k->status_konsultasi !== 'Menunggu Pembayaran') {
+            return $k;
+        }
+
+        $bukti    = data_get($k, 'pembayaran.bukti_pembayaran');
+        $terkirim = in_array($k->id, session('bukti_terkirim', []));
+
+        if ($bukti || $terkirim) {
+            $k->status_konsultasi = 'Menunggu Konfirmasi';
+
+            return $k;
+        }
+
+        $rawBatas = data_get($k, 'batas_pembayaran');
+        $batas = $rawBatas
+            ? \Illuminate\Support\Carbon::parse($rawBatas)
+            : \Illuminate\Support\Carbon::parse(data_get($k, 'created_at', now()))->addHour();
+
+        // Lewat batas waktu dan belum ada bukti: tampil Batal, tombol hilang
+        if (now()->greaterThanOrEqualTo($batas)) {
+            $k->status_konsultasi = 'Batal';
+        }
+
+        return $k;
     }
 }

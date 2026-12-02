@@ -2,10 +2,10 @@
 
 @section('title', 'Konfirmasi Pembayaran - MentalCare')
 
+@section('content')
 @php
     $konsultasiId     = data_get($konsultasi, 'id');
     $statusKonsultasi = data_get($konsultasi, 'status_konsultasi', '-');
-    $buktiPembayaran  = data_get($konsultasi, 'pembayaran.bukti_pembayaran');
     $metodePembayaran = data_get($konsultasi, 'pembayaran.metode_pembayaran', 'Belum dipilih');
     $namaPsikolog     = data_get($konsultasi, 'psikolog.nama', '-');
     $tanggalJadwal    = data_get($konsultasi, 'jadwal.tanggal');
@@ -13,15 +13,24 @@
     $jamSelesai       = data_get($konsultasi, 'jadwal.jam_selesai');
     $totalBiaya       = (int) data_get($konsultasi, 'total_biaya', 0);
 
+    $bisaBayar = $statusKonsultasi === 'Menunggu Pembayaran';
+
+    $warnaStatus = [
+        'Menunggu Pembayaran' => 'bg-yellow-100 text-yellow-700',
+        'Menunggu Konfirmasi' => 'bg-orange-100 text-orange-700',
+        'Dikonfirmasi'        => 'bg-green-100 text-green-700',
+        'Selesai'             => 'bg-blue-100 text-blue-700',
+        'Batal'               => 'bg-red-100 text-red-700',
+    ][$statusKonsultasi] ?? 'bg-gray-100 text-gray-700';
+
     $rawBatas = data_get($konsultasi, 'batas_pembayaran');
     $batasBayar = $rawBatas
-        ? \Illuminate\Support\Carbon::parse($rawBatas)
-        : \Illuminate\Support\Carbon::parse(data_get($konsultasi, 'created_at', now()))->addHour();
+        ? \Illuminate\Support\Carbon::parse($rawBatas)->timezone('Asia/Jakarta')
+        : \Illuminate\Support\Carbon::parse(data_get($konsultasi, 'created_at', now()))->addHour()->timezone('Asia/Jakarta');
 @endphp
 
-@section('content')
 <div class="max-w-3xl mx-auto px-4 py-10 w-full">
-    
+
     <!-- HEADER -->
     <div class="text-center mb-8">
         <span class="inline-block bg-pink-100 text-rose-600 text-xs font-semibold px-4 py-1.5 rounded-full mb-4">Langkah Terakhir</span>
@@ -35,8 +44,14 @@
         </div>
     @endif
 
+    @if(session('error'))
+        <div class="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 text-center font-medium">
+            {{ session('error') }}
+        </div>
+    @endif
+
     <!-- COUNTDOWN BATAS PEMBAYARAN (1 JAM) -->
-    @if($statusKonsultasi === 'Menunggu Pembayaran' && empty($buktiPembayaran))
+    @if($bisaBayar)
         <div x-data="{
                 deadline: {{ $batasBayar->timestamp * 1000 }},
                 sisaText: 'Memuat...',
@@ -68,11 +83,11 @@
     @endif
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        
+
         <!-- BAGIAN KIRI: RINGKASAN KONSULTASI -->
         <div class="bg-white p-6 md:p-8 rounded-2xl border border-gray-100 shadow-sm h-fit">
             <h3 class="text-lg font-bold text-gray-900 mb-4 border-b border-gray-100 pb-3">Ringkasan Pesanan</h3>
-            
+
             <div class="space-y-4 text-sm">
                 <div>
                     <p class="text-xs text-gray-400 font-medium mb-1">Psikolog</p>
@@ -85,14 +100,14 @@
                     </p>
                     @if ($jamMulai && $jamSelesai)
                         <p class="text-gray-600 mt-0.5">
-                            {{ \Carbon\Carbon::parse($jamMulai)->format('H:i') }} - 
+                            {{ \Carbon\Carbon::parse($jamMulai)->format('H:i') }} -
                             {{ \Carbon\Carbon::parse($jamSelesai)->format('H:i') }} WIB
                         </p>
                     @endif
                 </div>
                 <div>
                     <p class="text-xs text-gray-400 font-medium mb-1">Status</p>
-                    <span class="inline-block bg-yellow-100 text-yellow-700 text-xs font-bold px-2 py-1 rounded">
+                    <span class="inline-block text-xs font-bold px-2 py-1 rounded {{ $warnaStatus }}">
                         {{ $statusKonsultasi }}
                     </span>
                 </div>
@@ -106,62 +121,75 @@
 
         <!-- BAGIAN KANAN: INSTRUKSI & FORM PEMBAYARAN -->
         <div class="space-y-6">
-            
-            <!-- INSTRUKSI PEMBAYARAN -->
-            <div class="bg-pink-50/40 p-6 rounded-2xl border border-pink-100">
-                <h3 class="text-lg font-bold text-gray-900 mb-2">Instruksi Pembayaran</h3>
-                <p class="text-xs text-gray-500 mb-4">Metode yang dipilih: <strong class="text-gray-700">{{ $metodePembayaran }}</strong></p>
 
-                @if($metodePembayaran == 'Transfer Bank')
-                    <div class="bg-white p-4 rounded-xl border border-gray-200">
-                        <p class="text-xs text-gray-500 font-semibold mb-2">Transfer ke Rekening BCA:</p>
-                        <div class="flex flex-col bg-gray-50 p-3 rounded-lg border border-gray-100">
-                            <span class="font-mono font-bold text-gray-900 text-lg tracking-wider">123-456-7890</span>
-                            <span class="text-sm text-rose-600 font-semibold">a.n MentalCare Indonesia</span>
+            <!-- INSTRUKSI PEMBAYARAN -->
+            @if($bisaBayar)
+                <div class="bg-pink-50/40 p-6 rounded-2xl border border-pink-100">
+                    <h3 class="text-lg font-bold text-gray-900 mb-2">Instruksi Pembayaran</h3>
+                    <p class="text-xs text-gray-500 mb-4">Metode yang dipilih: <strong class="text-gray-700">{{ $metodePembayaran }}</strong></p>
+
+                    @if($metodePembayaran == 'Transfer Bank')
+                        <div class="bg-white p-4 rounded-xl border border-gray-200">
+                            <p class="text-xs text-gray-500 font-semibold mb-2">Transfer ke Rekening BCA:</p>
+                            <div class="flex flex-col bg-gray-50 p-3 rounded-lg border border-gray-100">
+                                <span class="font-mono font-bold text-gray-900 text-lg tracking-wider">123-456-7890</span>
+                                <span class="text-sm text-rose-600 font-semibold">a.n MentalCare Indonesia</span>
+                            </div>
+                            <p class="text-xs text-gray-400 mt-3 leading-relaxed">
+                                Pastikan nominal transfer tepat hingga 3 digit terakhir. Simpan bukti transfer untuk diunggah.
+                            </p>
                         </div>
-                        <p class="text-xs text-gray-400 mt-3 leading-relaxed">
-                            Pastikan nominal transfer tepat hingga 3 digit terakhir. Simpan bukti transfer untuk diunggah.
-                        </p>
-                    </div>
-                @elseif($metodePembayaran == 'E-Wallet')
-                    <div class="bg-white p-4 rounded-xl border border-gray-200 text-center">
-                        <p class="text-xs text-gray-500 font-semibold mb-3">Scan QRIS Berikut:</p>
-                        <div class="bg-gray-100 w-40 h-40 mx-auto rounded-xl flex items-center justify-center border border-gray-200 overflow-hidden">
-                            <img src="{{ asset('images/qris-dummy.png') }}" alt="QRIS Code" class="w-full h-full object-cover">
+                    @elseif($metodePembayaran == 'E-Wallet')
+                        <div class="bg-white p-4 rounded-xl border border-gray-200 text-center">
+                            <p class="text-xs text-gray-500 font-semibold mb-3">Scan QRIS Berikut:</p>
+                            <div class="bg-gray-100 w-40 h-40 mx-auto rounded-xl flex items-center justify-center border border-gray-200 overflow-hidden">
+                                <img src="{{ asset('QRIS.jpeg') }}" alt="QRIS Code" class="w-full h-full object-cover">
+                            </div>
+                            <p class="text-xs text-gray-400 mt-3 leading-relaxed">
+                                Scan menggunakan aplikasi E-Wallet (Gopay, OVO, Dana) atau Mobile Banking favoritmu.
+                            </p>
                         </div>
-                        <p class="text-xs text-gray-400 mt-3 leading-relaxed">
-                            Scan menggunakan aplikasi E-Wallet (Gopay, OVO, Dana) atau Mobile Banking favoritmu.
-                        </p>
-                    </div>
-                @else
-                    <div class="bg-white p-4 rounded-xl border border-gray-200">
-                        <p class="text-sm text-gray-500">Silakan hubungi admin jika metode pembayaran tidak valid.</p>
-                    </div>
-                @endif
-            </div>
+                    @else
+                        <div class="bg-white p-4 rounded-xl border border-gray-200">
+                            <p class="text-sm text-gray-500">Silakan hubungi admin jika metode pembayaran tidak valid.</p>
+                        </div>
+                    @endif
+                </div>
+            @endif
 
             <!-- FORM UPLOAD BUKTI -->
-            <form action="{{ route('konsultasi.bayar', $konsultasiId) }}" method="POST" enctype="multipart/form-data" class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
-                @csrf
-                <h3 class="text-sm font-bold text-gray-900 mb-3">Upload Bukti Pembayaran</h3>
-                
-                <div class="mb-4">
-                    <label class="block text-xs text-gray-500 mb-2">Unggah foto/screenshot bukti pembayaran (JPG, PNG, PDF)</label>
-                    <input type="file" name="bukti_pembayaran" required accept="image/*,.pdf"
-                           class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-pink-50 file:text-rose-600 hover:file:bg-pink-100 border border-gray-200 rounded-lg p-1 focus:outline-none">
-                    @error('bukti_pembayaran')
-                        <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
-                    @enderror
-                </div>
+            @if($bisaBayar)
+                <form action="{{ route('konsultasi.bayar', $konsultasiId) }}" method="POST" enctype="multipart/form-data" class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
+                    @csrf
+                    <h3 class="text-sm font-bold text-gray-900 mb-3">Upload Bukti Pembayaran</h3>
 
-                <button type="submit" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-semibold py-2.5 rounded-lg text-sm transition">
-                    Kirim Bukti Pembayaran
-                </button>
-                
-                <a href="{{ route('konsultasi.riwayat') }}" class="block text-center w-full border border-gray-200 text-gray-600 hover:bg-gray-50 font-semibold py-2.5 rounded-lg text-sm transition mt-3">
-                    Bayar Nanti (Lihat Riwayat)
-                </a>
-            </form>
+                    <div class="mb-4">
+                        <label class="block text-xs text-gray-500 mb-2">Unggah foto/screenshot bukti pembayaran (JPG, PNG, PDF)</label>
+                        <input type="file" name="bukti_pembayaran" required accept="image/*,.pdf"
+                               class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-pink-50 file:text-rose-600 hover:file:bg-pink-100 border border-gray-200 rounded-lg p-1 focus:outline-none">
+                        @error('bukti_pembayaran')
+                            <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <button type="submit" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-semibold py-2.5 rounded-lg text-sm transition">
+                        Kirim Bukti Pembayaran
+                    </button>
+
+                    <a href="{{ route('konsultasi.riwayat') }}" class="block text-center w-full border border-gray-200 text-gray-600 hover:bg-gray-50 font-semibold py-2.5 rounded-lg text-sm transition mt-3">
+                        Bayar Nanti (Lihat Riwayat)
+                    </a>
+                </form>
+            @else
+                <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm space-y-3">
+                    @if($statusKonsultasi === 'Menunggu Konfirmasi')
+                        <p class="text-sm text-gray-600">Bukti pembayaran sudah diunggah dan sedang menunggu konfirmasi admin.</p>
+                    @endif
+                    <a href="{{ route('konsultasi.riwayat') }}" class="block text-center w-full border border-gray-200 text-gray-600 hover:bg-gray-50 font-semibold py-2.5 rounded-lg text-sm transition">
+                        Lihat Riwayat
+                    </a>
+                </div>
+            @endif
 
         </div>
     </div>
