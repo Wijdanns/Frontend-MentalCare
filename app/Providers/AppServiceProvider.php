@@ -26,7 +26,9 @@ class AppServiceProvider extends ServiceProvider
             $kategori = Cache::remember('kategori_artikel', 600, function () {
                 $res = ApiService::get('/artikel-kategori');
 
-                return $res->ok ? $res->data : [];
+                return $res->ok
+                    ? json_decode(json_encode($res->data), true)
+                    : [];
             });
 
             $view->with('kategoriArtikel', collect($kategori));
