@@ -83,7 +83,7 @@
                     @forelse ($riwayatKonsultasi as $konsultasi)
                         @php
                             $namaPsikolog = data_get($konsultasi, 'psikolog.nama', 'Psikolog');
-                            $fotoPsikolog = data_get($konsultasi, 'psikolog.foto') ?? data_get($konsultasi, 'psikolog.foto_profil');
+                            $fotoPsikolog = data_get($konsultasi, 'psikolog.foto_url') ?? data_get($konsultasi, 'psikolog.foto_profil');
 
                             if ($fotoPsikolog) {
                                 $fotoPsikologUrl = \Illuminate\Support\Str::startsWith($fotoPsikolog, ['http://', 'https://'])

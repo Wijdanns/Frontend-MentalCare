@@ -10,7 +10,7 @@
     $spesialisasi = data_get($psikolog, 'spesialisasi', '');
     $deskripsi    = data_get($psikolog, 'deskripsi_psikolog') ?? data_get($psikolog, 'deskripsi', '');
     $tarif        = (int) (data_get($psikolog, 'tarif') ?? data_get($psikolog, 'biaya', 0));
-    $fotoProfil   = data_get($psikolog, 'foto_profil') ?? data_get($psikolog, 'foto');
+    $fotoProfil   = data_get($psikolog, 'foto_url') ?? data_get($psikolog, 'foto_profil');
 
     if ($fotoProfil) {
         $fotoUrl = \Illuminate\Support\Str::startsWith($fotoProfil, ['http://', 'https://'])

@@ -60,7 +60,7 @@
                 $deskripsi = data_get($psikolog, 'deskripsi_psikolog');
                 $tarif = (int) (data_get($psikolog, 'tarif') ?? data_get($psikolog, 'biaya', 0));
                 $tersedia = (bool) data_get($psikolog, 'tersedia', false);
-                $fotoProfil = data_get($psikolog, 'foto_profil');
+                $fotoProfil = data_get($psikolog, 'foto_url') ?? data_get($psikolog, 'foto_profil');
 
                 if ($fotoProfil) {
                     $fotoUrl = \Illuminate\Support\Str::startsWith($fotoProfil, ['http://', 'https://'])

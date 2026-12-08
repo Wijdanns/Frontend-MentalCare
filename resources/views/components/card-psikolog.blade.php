@@ -6,7 +6,7 @@
     $email        = data_get($psikolog, 'email', '');
     $spesialisasi = data_get($psikolog, 'spesialis', '');
     $deskripsi    = data_get($psikolog, 'deskripsi_psikolog') ?: data_get($psikolog, 'deskripsi', '');
-    $fotoProfil   = data_get($psikolog, 'foto_profil') ?: data_get($psikolog, 'foto');
+    $fotoProfil   = data_get($psikolog, 'foto_url') ?: data_get($psikolog, 'foto_profil');
     $tersedia     = (bool) data_get($psikolog, 'tersedia', false);
 
     $tarif = (int) (
