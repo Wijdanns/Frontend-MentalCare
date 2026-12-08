@@ -9,14 +9,9 @@
     $namaKategori = data_get($artikel, 'kategori.nama_kategori', 'Umum');
     $penulis      = data_get($artikel, 'user.nama');
     $tglPublikasi = data_get($artikel, 'tanggal_publikasi');
-    $thumbnail    = data_get($artikel, 'thumbnail');
+    $thumbnail    = data_get($artikel, 'gambar_url');
 
-    $thumbnailUrl = '';
-    if ($thumbnail) {
-        $thumbnailUrl = \Illuminate\Support\Str::startsWith($thumbnail, ['http://', 'https://'])
-            ? $thumbnail
-            : route('foto-artikel', basename($thumbnail));
-    }
+    $thumbnailUrl = $thumbnail ?: '';
 
     $terkait = collect($terkait ?? []);
 @endphp

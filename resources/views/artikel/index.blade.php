@@ -70,17 +70,17 @@
     <div class="mt-4 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
         @forelse ($artikels as $artikel)
             @php
-                $artikelId    = data_get($artikel, 'id');$judul        = data_get($artikel, 'judul', '');$ringkasan    = data_get($artikel, 'ringkasan', '');$waktuBaca    = data_get($artikel, 'waktu_baca', 1);$thumbnail    = data_get($artikel, 'thumbnail');$idKategori   = data_get($artikel, 'id_kategori') ?? data_get($artikel, 'kategori.id');
+                $artikelId    = data_get($artikel, 'id');
+                $judul        = data_get($artikel, 'judul', '');
+                $ringkasan    = data_get($artikel, 'ringkasan', '');
+                $waktuBaca    = data_get($artikel, 'waktu_baca', 1);
+                $thumbnail    = data_get($artikel, 'gambar_url');
+                $idKategori   = data_get($artikel, 'id_kategori') ?? data_get($artikel, 'kategori.id');
                 $namaKategori = data_get($artikel, 'kategori.nama_kategori', 'Umum');
                 $penulis      = data_get($artikel, 'user.nama');
                 $tglPublikasi = data_get($artikel, 'tanggal_publikasi');
 
-                $thumbnailUrl = '';
-                if ($thumbnail) {
-                    $thumbnailUrl = \Illuminate\Support\Str::startsWith($thumbnail, ['http://', 'https://'])
-                        ? $thumbnail
-                        : route('foto-artikel', basename($thumbnail));
-                }
+                $thumbnailUrl = $thumbnail ?: '';
 
                 $detailUrl = $artikelId ? route('artikel.show', $artikelId) : '#';
             @endphp

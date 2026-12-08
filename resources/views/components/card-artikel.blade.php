@@ -6,12 +6,7 @@
     $artikelId = data_get($artikel, 'id');
     $link      = $artikelId ? route('artikel.show', $artikelId) : '#';
 
-    $thumbnailPath = data_get($artikel, 'thumbnail');
-    $thumbnail     = !empty($thumbnailPath)
-        ? (\Illuminate\Support\Str::startsWith($thumbnailPath, ['http://', 'https://'])
-            ? $thumbnailPath
-            : \App\Services\ApiService::backendUrl() . '/storage/' . ltrim($thumbnailPath, '/'))
-        : null;
+    $thumbnail = data_get($artikel, 'gambar_url');
 
     $judul        = data_get($artikel, 'judul', 'Artikel');
     $namaKategori = data_get($artikel, 'kategori.nama_kategori') ?? data_get($artikel, 'nama_kategori', '');
