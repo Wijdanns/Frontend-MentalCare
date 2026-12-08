@@ -6,7 +6,6 @@
 
     $psikologId   = data_get($psikolog, 'id');
     $nama         = data_get($psikolog, 'nama', 'Psikolog');
-    $email        = data_get($psikolog, 'email', '-');
     $spesialisasi = data_get($psikolog, 'spesialisasi', '');
     $deskripsi    = data_get($psikolog, 'deskripsi_psikolog') ?? data_get($psikolog, 'deskripsi', '');
     $tarif        = (int) (data_get($psikolog, 'tarif') ?? data_get($psikolog, 'biaya', 0));
@@ -44,9 +43,6 @@
             <div class="mt-5 rounded-2xl border border-blush-200 bg-white p-5">
                 <p class="text-xs text-gray-500">Biaya per sesi</p>
                 <p class="mt-1 text-2xl font-extrabold text-ink">Rp {{ number_format($tarif, 0, ',', '.') }}</p>
-
-                <p class="mt-4 text-xs text-gray-500">Email</p>
-                <p class="mt-1 break-all text-sm font-medium text-ink">{{ $email }}</p>
             </div>
         </aside>
 
